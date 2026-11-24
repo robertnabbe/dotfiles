@@ -18,6 +18,21 @@ local function refresh_prs()
   end)
 end
 
+-- so we don't end up with multiple floating windows open
+local function close_floats()
+  for _, picker in ipairs(Snacks.picker.get()) do
+    picker:close()
+  end
+  local term = Snacks.terminal.get(nil, { create = false })
+  local term_win = term and term:win_valid() and term.win
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    local config = vim.api.nvim_win_get_config(win)
+    if config.relative ~= "" and config.focusable and win ~= term_win then
+      pcall(vim.api.nvim_win_close, win, false)
+    end
+  end
+end
+
 return {
   "folke/snacks.nvim",
   opts = {
@@ -348,6 +363,7 @@ return {
     {
       "<C-\\>", -- terminal toggle
       function()
+        close_floats()
         Snacks.terminal.toggle()
         vim.schedule(function()
           if vim.bo.buftype == "terminal" then
