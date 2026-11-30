@@ -3,18 +3,9 @@ local git = require("utils.git")
 return {
   "nvim-lualine/lualine.nvim",
   opts = function()
-    -- Built-in dracula theme has no `terminal` entry, so TERMINAL mode
-    -- falls back to normal's purple. Extend it with Dracula cyan.
-    local theme = require("lualine.themes.dracula")
-    theme.terminal = {
-      a = { bg = "#8be9fd", fg = "#282a36", gui = "bold" },
-      b = { bg = "#5f6a8e", fg = "#f8f8f2" },
-      c = { bg = "#44475a", fg = "#f8f8f2" },
-    }
-
     return {
       options = {
-        theme = theme,
+        theme = "auto",
         globalstatus = true,
         component_separators = "",
         section_separators = {
@@ -60,9 +51,6 @@ return {
               return dir .. "/"
             end,
             padding = { left = 2, right = 0 },
-            color = {
-              fg = "#7f849c", -- muted gray
-            },
           },
           {
             function()
@@ -75,7 +63,6 @@ return {
               return vim.fn.expand("%:t")
             end,
             color = {
-              fg = "#F8F8F2", -- Dracula foreground
               gui = "bold",
             },
             padding = 0,
