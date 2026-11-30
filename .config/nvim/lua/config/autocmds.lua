@@ -7,28 +7,11 @@
 -- Or remove existing autocmds by their group name (which is prefixed with `lazyvim_` for the defaults)
 -- e.g. vim.api.nvim_del_augroup_by_name("lazyvim_wrap_spell")
 
----@type vim.api.keyset.get_hl_info?
-local default_line
----@type vim.api.keyset.get_hl_info?
-local default_cursor
-
-local function capture_line_number_defaults()
-  default_line = vim.api.nvim_get_hl(0, {
-    name = "LineNr",
-    link = false,
-  })
-
-  default_cursor = vim.api.nvim_get_hl(0, {
-    name = "CursorLineNr",
-    link = false,
-  })
-end
+require("config.mode_line_numbers")
 
 vim.api.nvim_create_autocmd("ColorScheme", {
   pattern = "*",
   callback = function()
-    capture_line_number_defaults()
-
     vim.api.nvim_set_hl(0, "SnacksDashboardDir", { fg = "#616161" })
 
     local statement = vim.api.nvim_get_hl(0, { name = "Statement", link = false })
@@ -78,38 +61,6 @@ vim.api.nvim_create_autocmd("VimEnter", {
     if vim.fn.argc() == 0 then
       require("persistence").load()
     end
-  end,
-})
-
-local function set_line_number_colors(mode)
-  -- if vim.bo.filetype == "dashboard" then
-  --   return
-  -- end
-
-  if mode == "i" then
-    -- Insert
-    vim.api.nvim_set_hl(0, "LineNr", { fg = "#50FA7B" })
-    vim.api.nvim_set_hl(0, "CursorLineNr", { fg = "#50FA7B", bold = true })
-  elseif mode == "v" or mode == "V" or mode == "\22" then
-    -- Visual, Visual Line, Visual Block
-    vim.api.nvim_set_hl(0, "LineNr", { fg = "#F1FA8C" })
-    vim.api.nvim_set_hl(0, "CursorLineNr", { fg = "#F1FA8C", bold = true })
-  else
-    -- Normal: restore theme defaults
-    if not default_line or not default_cursor then
-      capture_line_number_defaults()
-    end
-    vim.api.nvim_set_hl(0, "LineNr", default_line --[[@as vim.api.keyset.highlight]])
-    vim.api.nvim_set_hl(0, "CursorLineNr", default_cursor --[[@as vim.api.keyset.highlight]])
-  end
-end
-
-local group = vim.api.nvim_create_augroup("ModeLineNumbers", { clear = true })
-
-vim.api.nvim_create_autocmd({ "InsertEnter", "InsertLeave", "ModeChanged" }, {
-  group = group,
-  callback = function()
-    set_line_number_colors(vim.fn.mode())
   end,
 })
 
