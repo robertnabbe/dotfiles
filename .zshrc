@@ -5,7 +5,7 @@
 # Load Antigen
 # You can find the installation location with `brew ls antigen`
 # If silicon chip:
-source /opt/homebrew/Cellar/antigen/2.2.3/share/antigen/antigen.zsh
+source /opt/homebrew/opt/antigen/share/antigen/antigen.zsh
 
 # Bootstrap
 antigen use oh-my-zsh
@@ -47,6 +47,9 @@ export EDITOR=nvim
 # If silicon chip:
 export PATH=/opt/homebrew/bin:$PATH
 export PATH=/usr/local/sbin:$PATH
+
+# Volta handles pnpm as a managed tool (so pnpm runs repo's node -v)
+export VOLTA_FEATURE_PNPM=1
 
 # Composer
 # export PATH=$PATH:$HOME/.composer/vendor/bin
@@ -104,6 +107,9 @@ alias cleanup_dsstore="find . -name '*.DS_Store' -type f -ls -delete"
 # AWS nonsense
 export AWS_SDK_LOG_LEVEL=warn
 export PATH="$HOME/.local/bin:$PATH"
+
+# Kitty
+alias icat="kitten icat"
 
 # itermocil/window configs 
 source ~/.zsh_chiroup
