@@ -1,12 +1,13 @@
 return {
   {
-    "Mofiqul/dracula.nvim",
+    "robertnabbe/ijzel.nvim",
     lazy = false,
     priority = 1000,
     config = function()
-      vim.cmd.colorscheme("dracula")
+      vim.cmd.colorscheme("ijzel")
     end,
   },
+  { "Mofiqul/dracula.nvim" },
   { "rose-pine/neovim" },
   { "EdenEast/nightfox.nvim" },
   { "scottmckendry/cyberdream.nvim" },
