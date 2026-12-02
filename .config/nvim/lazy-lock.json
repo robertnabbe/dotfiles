@@ -1,9 +1,10 @@
 {
   "LazyVim": { "branch": "main", "commit": "0fa4a847929fc6beae40a3063615a58115678c34" },
-  "SchemaStore.nvim": { "branch": "main", "commit": "5fb4eff52ec1a2ef44f6bd9ba1a7046f15b09088" },
+  "SchemaStore.nvim": { "branch": "main", "commit": "89651de601ff7f62f61184fe87adbb7a15fbe39f" },
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "bufferline.nvim": { "branch": "main", "commit": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3" },
   "catppuccin": { "branch": "main", "commit": "edefef779ab08ce1a4a404713e3012b0d202bd35" },
+  "codewars.nvim": { "branch": "main", "commit": "93e1ad5fb5b948f674027e18beca9a8dc81fa539" },
   "conform.nvim": { "branch": "master", "commit": "016802de402556da54c36bd7359b441266b01cdd" },
   "cyberdream.nvim": { "branch": "main", "commit": "39dad901aded43828feb6fbc4f76c8260130fc63" },
   "dracula.nvim": { "branch": "main", "commit": "ae752c13e95fb7c5f58da4b5123cb804ea7568ee" },
