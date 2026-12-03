@@ -1,6 +1,7 @@
 local gh = require("utils.gh")
 
-local dashboard_max_width = 108
+-- local dashboard_max_width = 108
+local dashboard_max_width = 88
 local spinner_frames = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
 
 local function dashboard_visible()
