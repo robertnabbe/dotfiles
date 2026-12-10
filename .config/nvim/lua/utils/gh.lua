@@ -1,5 +1,5 @@
 local M = {}
-local PR_LIMIT = 15
+local PR_LIMIT = 20
 
 M.prs = {
   out = nil,
