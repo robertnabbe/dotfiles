@@ -18,6 +18,16 @@ local function refresh_prs()
   end)
 end
 
+local branch = { name = "", read_at = nil }
+local function current_branch()
+  local now = (vim.uv or vim.loop).hrtime()
+  if not branch.read_at or now - branch.read_at > 1e9 then
+    branch.name = vim.fn.systemlist({ "git", "branch", "--show-current" })[1] or ""
+    branch.read_at = now
+  end
+  return branch.name
+end
+
 -- so we don't end up with multiple floating windows open
 local function close_floats()
   for _, picker in ipairs(Snacks.picker.get()) do
@@ -45,44 +55,6 @@ return {
       width = dashboard_max_width,
       pane_gap = 1,
       preset = {
-        --         header = [[
-        --  ██████   █████                                ███
-        -- ░░██████ ░░███                                ░░░
-        --  ░███░███ ░███   ██████   ██████  █████ █████ ████  █████████████
-        --  ░███░░███░███  ███░░███ ███░░███░░███ ░░███ ░░███ ░░███░░███░░███
-        --  ░███ ░░██████ ░███████ ░███ ░███ ░███  ░███  ░███  ░███ ░███ ░███
-        --  ░███  ░░█████ ░███░░░  ░███ ░███ ░░███ ███   ░███  ░███ ░███ ░███
-        --  █████  ░░█████░░██████ ░░██████   ░░█████    █████ █████░███ █████
-        -- ░░░░░    ░░░░░  ░░░░░░   ░░░░░░     ░░░░░    ░░░░░ ░░░░░ ░░░ ░░░░░
-        --
-        --   header = [[
-        --                                               _.oo.
-        --                       _.u[[/;:,.         .odMMMMMM'
-        --                    .o888UU[[[/;:-.  .o@P^    MMM^
-        --                   oN88888UU[[[/;::-.        dP^
-        --                  dNMMNN888UU[[[/;:--.   .o@P^
-        --                 ,MMMMMMN888UU[[/;::-. o@^
-        --                 NNMMMNN888UU[[[/~.o@P^
-        --                 888888888UU[[[/o@^-..
-        --                oI8888UU[[[/o@P^:--..
-        --             .@^  YUU[[[/o@^;::---..
-        --           oMP     ^/o@P^;:::---..
-        --        .dMMM    .o@^ ^;::---...
-        --       dMMMMMMM@^`       `^^^^
-        --      YMMMUP^
-        --   ]],
-        --         header = [[
-        -- _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_
-        --  |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |
-        --     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_
-        --      |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |
-        -- _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_
-        --  |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |
-        --     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_     _|_
-        --      |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |       |
-        --                                                                    n.vim
-        -- ]],
-        --
         header = {
           { "    _|_     _|_     _|_     _|_     _|_     _|_    \n", hl = "Statement" },
           { "     |       |       |", hl = "Statement" },
@@ -111,7 +83,7 @@ return {
         { section = "startup" },
         function()
           local in_git = Snacks.git.get_root() ~= nil
-          local branch = vim.fn.systemlist({ "git", "branch", "--show-current" })[1] or ""
+          local this_branch = current_branch()
           local cwd = vim.fn.fnamemodify(vim.fn.getcwd(), ":~")
           local cmds = {
             {
@@ -125,10 +97,13 @@ return {
                 { " CWD", hl = "title" },
                 { "\n" },
                 { "    ", hl = "DiagnosticWarn" },
-                { branch, hl = "DiagnosticUnderlineInfo" },
+                { this_branch, hl = "DiagnosticUnderlineInfo" },
                 {
                   (" "):rep(
-                    math.max(1, dashboard_max_width - 5 - vim.fn.strdisplaywidth(branch) - vim.fn.strdisplaywidth(cwd))
+                    math.max(
+                      1,
+                      dashboard_max_width - 5 - vim.fn.strdisplaywidth(this_branch) - vim.fn.strdisplaywidth(cwd)
+                    )
                   ),
                 },
                 { cwd, hl = "Statement" },
@@ -146,31 +121,31 @@ return {
               padding = 1,
               indent = 0,
               text = (function()
-                if in_git and gh.prs.out == nil and not gh.prs.fetching then
-                  refresh_prs() -- first open: kick off the initial fetch
+                if in_git and gh.prs.out == nil and not gh.prs.err and not gh.prs.fetching then
+                  refresh_prs()
                 end
 
                 local section_icon = " " -- so we can swap it out with spinner anim
-                local fetched_prs = "--"
                 if gh.prs.fetching then
                   local frame = math.floor((vim.uv or vim.loop).hrtime() / 8e7) % #spinner_frames + 1
                   section_icon = spinner_frames[frame] .. " "
-                else
-                  local pr_count = gh.prs.out and #gh.prs.out or 0
-                  local padded_prs = string.format("%2d", pr_count) -- pad with space if 1 digit
-                  fetched_prs = padded_prs
                 end
 
-                local pr_limit = tostring(gh.prs.limit)
+                local out = gh.prs.out
+                local first = (gh.prs.page - 1) * gh.prs.page_size + 1
+                local last = math.min(first + gh.prs.page_size - 1, out and #out or 0)
+                local heading = " Open PRs " .. (last > 0 and (first .. "-" .. last) or "--") .. ""
+                if out then
+                  heading = heading .. " of " .. #out .. (#out == gh.prs.limit and "+" or "")
+                end
                 local lines = {
                   { section_icon, hl = "icon" },
-                  { " Open PRs (" .. fetched_prs .. "/" .. pr_limit .. ")", hl = "title" },
-                  { (" "):rep(math.max(1, dashboard_max_width - 19 - 1)) }, -- padding so P sits on the far right edge (11=title+icon,1=P)
+                  { heading, hl = "title" },
+                  { (" "):rep(math.max(1, dashboard_max_width - 2 - vim.fn.strdisplaywidth(heading) - 1)) }, -- padding so P sits on the far right edge (2=icon,1=P)
                   { "P", hl = "SnacksDashboardKey" },
                   { "\n" },
                 }
 
-                local out = gh.prs.out
                 if out == nil then
                   if gh.prs.err then
                     table.insert(lines, { "   gh unavailable", hl = "Comment" })
@@ -199,7 +174,8 @@ return {
                 local title_w = dashboard_max_width - 32
                 local me = gh.me()
 
-                for _, pr in ipairs(out) do
+                for i = first, last do
+                  local pr = out[i]
                   local num, title, author = pr.number, pr.title or "", (pr.author and pr.author.login) or ""
                   local review = pr.reviewDecision or ""
 
@@ -223,6 +199,13 @@ return {
                       lines,
                       { author, hl = mine and "Character" or "DiagnosticWarn", width = 18, align = "right" }
                     )
+                    table.insert(lines, { "\n" })
+                  end
+                end
+
+                -- a short last page keeps the full height, so the dashboard doesn't jump
+                if gh.page_count() > 1 then
+                  for _ = last - first + 2, gh.prs.page_size do
                     table.insert(lines, { "\n" })
                   end
                 end
@@ -376,6 +359,27 @@ return {
     },
   },
   init = function()
+    -- n / p page through the PR list. Plain buffer keymaps, because a dashboard item's action
+    -- closes the dashboard first when it is floating (:Dashboard)
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "SnacksDashboardOpened",
+      callback = function()
+        local function turn_page(delta)
+          return function()
+            gh.turn_page(delta)
+            Snacks.dashboard.update()
+          end
+        end
+        for _, win in ipairs(vim.api.nvim_list_wins()) do
+          local buf = vim.api.nvim_win_get_buf(win)
+          if vim.bo[buf].filetype == "snacks_dashboard" then
+            vim.keymap.set("n", "n", turn_page(1), { buffer = buf, nowait = true, desc = "Next PR page" })
+            vim.keymap.set("n", "p", turn_page(-1), { buffer = buf, nowait = true, desc = "Previous PR page" })
+          end
+        end
+      end,
+    })
+
     -- Refresh the PR list (async) on window (re-)focus
     vim.api.nvim_create_autocmd("FocusGained", {
       callback = function()

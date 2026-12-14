@@ -1,12 +1,24 @@
 local M = {}
-local PR_LIMIT = 20
+local PAGE_SIZE = 15
+local FETCH_LIMIT = 100
 
 M.prs = {
   out = nil,
   err = false,
   fetching = false,
-  limit = PR_LIMIT,
+  page = 1,
+  page_size = PAGE_SIZE,
+  limit = FETCH_LIMIT,
 }
+
+function M.page_count()
+  return math.max(1, math.ceil(#(M.prs.out or {}) / PAGE_SIZE))
+end
+
+-- delta 1 = next page, -1 = previous; stops at the first and last page
+function M.turn_page(delta)
+  M.prs.page = math.min(math.max(M.prs.page + delta, 1), M.page_count())
+end
 
 local login
 function M.me()
@@ -45,9 +57,18 @@ function M.fetch_prs(on_change)
     return
   end
 
+  if vim.fn.executable("gh") == 0 then -- vim.system throws on a missing command
+    M.prs.err = true
+    return
+  end
+
   M.prs.fetching = true
 
   local timer = (vim.uv or vim.loop).new_timer()
+  if timer == nil then
+    return
+  end
+
   timer:start(
     0,
     80,
@@ -71,7 +92,7 @@ function M.fetch_prs(on_change)
     "list",
     "--draft=false",
     "-L",
-    tostring(PR_LIMIT),
+    tostring(FETCH_LIMIT),
     "--json",
     "number,title,author,reviewDecision,statusCheckRollup",
   }, { text = true }, function(res)
@@ -79,6 +100,7 @@ function M.fetch_prs(on_change)
     if not M.prs.err then -- on failure show last good list
       local ok, decoded = pcall(vim.json.decode, res.stdout or "[]", { luanil = { object = true, array = true } })
       M.prs.out = ok and decoded or {}
+      M.prs.page = math.min(M.prs.page, M.page_count()) -- the list may have shrunk
     end
 
     M.prs.fetching = false
